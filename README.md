@@ -1,6 +1,6 @@
 # IntelliTrack — Intelligent Software Defect Tracking System with Resolution Assistance
 
-IntelliTrack is a Flask defect tracker where reporters describe a bug in plain words and a machine-learning layer does the triage: it classifies severity and priority, compares the report with every other ticket, scores the risk, and assigns it to the developer best placed to fix it. It runs on a hardened, OWASP-aligned security architecture.
+IntelliTrack is a Flask defect tracker where reporters describe a bug in plain words and a machine-learning layer does the triage: it classifies severity and priority, compares the report with every other ticket, scores the risk, and assigns it to the developer best placed to fix it.
 
 ---
 
@@ -11,7 +11,6 @@ IntelliTrack is a Flask defect tracker where reporters describe a bug in plain w
 - **ML Risk Analysis panel**: an animated, step-by-step analysis on every issue, ending in a 0–100 risk verdict with its reasons.
 - **Duplicate detection**: TF-IDF similarity search that surfaces likely duplicates and their root causes.
 - **Hand-over control**: developers request transfers to each other; admins can force-assign and lock work to a developer.
-- **Enterprise security**: CSRF protection, scrypt hashing, login rate limiting, CSP headers, upload validation and security auditing.
 
 Roles: **Admin** (users, projects, analytics, force-assign), **Developer** (work queue, risk analysis, investigation notes, transfers), **Reporter / QA** (report issues, verify fixes).
 
@@ -64,21 +63,6 @@ pip install -r ml\requirements-train.txt
 python ml\train_severity.py ..\gitbugs
 python ml\evaluate_retrieval.py ..\gitbugs
 ```
-
----
-
-## Security Architecture
-
-*Designed by Aathilakshmi.* IntelliTrack implements multi-layered controls aligned with the **OWASP Top 10**:
-
-1. **CSRF protection** on every form and state-changing request (Flask-WTF).
-2. **Password hashing**: Werkzeug `scrypt` with random salt; the `User.password` attribute is write-only.
-3. **Login rate limiting**: max 5 attempts per minute per client IP, then HTTP 429.
-4. **Session hardening**: `HttpOnly`, `SameSite=Lax` and `Secure` cookies with a 60-minute rolling lifetime.
-5. **Security headers**: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`.
-6. **Role and project authorization**: server-side RBAC and project-membership checks (IDOR protection) on every route and API call.
-7. **Upload validation**: file signatures (magic bytes) are checked, not only extensions; downloads are forced to `Content-Disposition: attachment`.
-8. **Security auditing**: failed logins, rate-limit hits and 403 rejections are logged with client IP and timestamp.
 
 ---
 
