@@ -2,6 +2,7 @@
 
 import os
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 from extensions import db
 from models.user import User
@@ -13,61 +14,96 @@ from models.sprint import Sprint
 from models.release import Release
 from models.notification import Notification
 
+load_dotenv()
+
+# Fallback hashes for development accounts if environment variables are not set
+# Default passwords: admin -> admin123, dev -> dev123, reporter -> reporter123
+DEFAULT_ADMIN_HASH = "scrypt:32768:8:1$a40PJiQ4zDLA7t11$67af35d4b2840a05c0025b09090bbe6f0fd8ae4dc03e7d1d8fb3dccf3e2a095335753abcfeb69e9fb5837692904394be6ab5f0a524a8616c8928b5f664cc4644"
+DEFAULT_DEV_HASH = "scrypt:32768:8:1$FN6v7VT09DhMcxXF$41084d066b30c3df04c8bd1049bf060066b50f293bc513d1a6047c0cb108b841e889522dee4abd0ce53aa343f166b736dac7b3a0392c5ec3f9c2d2ddd71f27cd"
+DEFAULT_REPORTER_HASH = "scrypt:32768:8:1$GPupfw3PlvgDzZA7$f7bd4406f76e40c8224dc65338b60a64456143ae27519c1a7346ef160e0475d8fa47e5af02d85dc09c2ef13456bac09712ff2372f9b73aae32d5464f4c5f65e7"
+
+
+def _resolve_password_hash(hash_env_keys, pwd_env_keys, fallback_hash):
+    """Resolve password hash from environment (plaintext to hash, or direct hash, or fallback)."""
+    for key in pwd_env_keys:
+        val = os.environ.get(key)
+        if val:
+            return generate_password_hash(val)
+    for key in hash_env_keys:
+        val = os.environ.get(key)
+        if val:
+            return val
+    return fallback_hash
+
 
 def seed_database():
     """Populate database with demo users, projects, issues, and audit records."""
 
+    admin_hash = _resolve_password_hash(
+        ['SEED_ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD_HASH'],
+        ['SEED_ADMIN_PASSWORD', 'ADMIN_PASSWORD'],
+        DEFAULT_ADMIN_HASH
+    )
+    dev_hash = _resolve_password_hash(
+        ['SEED_DEV_PASSWORD_HASH', 'DEV_PASSWORD_HASH'],
+        ['SEED_DEV_PASSWORD', 'DEV_PASSWORD'],
+        DEFAULT_DEV_HASH
+    )
+    reporter_hash = _resolve_password_hash(
+        ['SEED_REPORTER_PASSWORD_HASH', 'REPORTER_PASSWORD_HASH'],
+        ['SEED_REPORTER_PASSWORD', 'REPORTER_PASSWORD'],
+        DEFAULT_REPORTER_HASH
+    )
+
     # 1. Create Users
-    # Passwords are secure Werkzeug hashes (never stored as hardcoded plaintext).
-    # Optional environment variables (SEED_ADMIN_PASSWORD, SEED_DEV_PASSWORD, SEED_REPORTER_PASSWORD)
-    # can be supplied to override initial credentials if desired.
-    admin_hash = (
-        generate_password_hash(os.environ['SEED_ADMIN_PASSWORD'])
-        if os.environ.get('SEED_ADMIN_PASSWORD')
-        else 'scrypt:32768:8:1$rRiyyINMZncPdXRV$a32409372463a6028f15cf301aa78b50d92865ad52bf681881aeea57e133cadd2d7ea320fd04c6dba79e259db47cea72ca0708e6525e61ca27b55e5a4c0af239'
-    )
-    dev_hash = (
-        generate_password_hash(os.environ['SEED_DEV_PASSWORD'])
-        if os.environ.get('SEED_DEV_PASSWORD')
-        else 'scrypt:32768:8:1$nnqB8eWiY3DPzQny$d37ed8f2f03ce790ed87f22b5aac6205a591c6105d3f895af812ca4a80ab7871c70237fbd94f67cc7f30ac17af4c395bfd7a2d513733a28e0caf829cc82e8979'
-    )
-    reporter_hash = (
-        generate_password_hash(os.environ['SEED_REPORTER_PASSWORD'])
-        if os.environ.get('SEED_REPORTER_PASSWORD')
-        else 'scrypt:32768:8:1$IMXJ2MA6OQOXf4ig$4d02bb37e10832b2f0a1b6feff16bb54e24eb0f4239cb37b70b923241bd671cbc97ee77a0bdf6c9a9474a8b6a3c7d112e6cb95774d08026622a030609ac4d45a'
-    )
 
     users_data = [
         {
-            'username': 'admin',
-            'email': 'admin@intellitrack.dev',
+            'username': 'saisanath',
+            'email': 'saisanath@intellitrack.dev',
             'password_hash': admin_hash,
-            'first_name': 'Eleanor',
-            'last_name': 'Vance',
+            'first_name': 'Saisanath',
+            'last_name': '',
             'role': User.ROLE_ADMIN,
         },
         {
-            'username': 'dev_marcus',
-            'email': 'dev@intellitrack.dev',
+            'username': 'hanvith',
+            'email': 'hanvith@intellitrack.dev',
             'password_hash': dev_hash,
-            'first_name': 'Marcus',
-            'last_name': 'Chen',
+            'first_name': 'Hanvith',
+            'last_name': 'Varma',
             'role': User.ROLE_DEVELOPER,
         },
         {
-            'username': 'dev_sarah',
-            'email': 'sarah@intellitrack.dev',
+            'username': 'aathilakshmi',
+            'email': 'aathilakshmi@intellitrack.dev',
             'password_hash': dev_hash,
-            'first_name': 'Sarah',
-            'last_name': 'Kovacs',
+            'first_name': 'Aathilakshmi',
+            'last_name': '',
             'role': User.ROLE_DEVELOPER,
         },
         {
-            'username': 'reporter_alex',
-            'email': 'reporter@intellitrack.dev',
+            'username': 'deepanshu',
+            'email': 'deepanshu@intellitrack.dev',
+            'password_hash': dev_hash,
+            'first_name': 'Deepanshu',
+            'last_name': '',
+            'role': User.ROLE_DEVELOPER,
+        },
+        {
+            'username': 'lahari',
+            'email': 'lahari@intellitrack.dev',
             'password_hash': reporter_hash,
-            'first_name': 'Alex',
-            'last_name': 'Rivera',
+            'first_name': 'Lahari',
+            'last_name': '',
+            'role': User.ROLE_REPORTER,
+        },
+        {
+            'username': 'aakash',
+            'email': 'aakash@intellitrack.dev',
+            'password_hash': reporter_hash,
+            'first_name': 'Aakash',
+            'last_name': '',
             'role': User.ROLE_REPORTER,
         },
     ]
@@ -86,16 +122,20 @@ def seed_database():
                 is_active=True,
                 created_at=datetime.utcnow() - timedelta(days=60)
             )
+            user.password_hash = udata['password_hash']
             db.session.add(user)
             db.session.flush()
             users[udata['username']] = user
         else:
+            existing.password_hash = udata['password_hash']
             users[udata['username']] = existing
 
-    admin_user = users['admin']
-    dev1 = users['dev_marcus']
-    dev2 = users['dev_sarah']
-    reporter = users['reporter_alex']
+    admin_user = users['saisanath']
+    dev1 = users['hanvith']
+    dev2 = users['aathilakshmi']
+    dev3 = users['deepanshu']
+    reporter = users['lahari']
+    reporter2 = users['aakash']
 
     # 2. Create Projects
     projects_data = [
@@ -132,7 +172,7 @@ def seed_database():
             projects[pdata['key']] = proj
 
             # Add memberships
-            for u in [admin_user, dev1, dev2, reporter]:
+            for u in [admin_user, dev1, dev2, dev3, reporter, reporter2]:
                 m = ProjectMembership(user_id=u.id, project_id=proj.id, role='member')
                 db.session.add(m)
         else:
@@ -247,7 +287,7 @@ def seed_database():
                 'root_cause': 'CSS z-index conflict on .bottom-cart-bar wrapper.',
                 'res_notes': 'Set pointer-events: none on wrapper and explicit z-index: 100 on filter toggle button.',
                 'reporter': reporter,
-                'assignee': dev1,
+                'assignee': dev3,
                 'sprint': sprint1,
                 'created_delta': 12,
                 'resolved_delta': 4,
@@ -313,7 +353,7 @@ def seed_database():
                 'actual': 'App crashes with EXC_BAD_ACCESS in NativeAuthBridge.swift:142.',
                 'root_cause': 'Context delegate invalidated when app lifecycle state changed to background.',
                 'res_notes': 'Added lifecycle listener to dismiss LAContext gracefully before suspension.',
-                'reporter': reporter,
+                'reporter': reporter2,
                 'assignee': dev2,
                 'sprint': sprint2,
                 'created_delta': 7,
@@ -357,7 +397,7 @@ def seed_database():
                 'actual': 'User forcefully logged out with session expired banner.',
                 'root_cause': 'Token validation requires identical client IP address without tolerance for mobile subnet hopping.',
                 'res_notes': '',
-                'reporter': reporter,
+                'reporter': reporter2,
                 'assignee': None,
                 'sprint': None,
                 'created_delta': 3,
@@ -380,7 +420,7 @@ def seed_database():
                 'root_cause': 'PDF template inherited CSS media (prefers-color-scheme: dark).',
                 'res_notes': 'Forced print media styles with explicit white page and ink-charcoal text.',
                 'reporter': reporter,
-                'assignee': dev1,
+                'assignee': dev3,
                 'sprint': None,
                 'created_delta': 20,
                 'resolved_delta': 15,
@@ -470,7 +510,7 @@ def seed_database():
                 'actual': 'Hardcoded value of 3600 is returned.',
                 'root_cause': 'Route YAML schema lacks cors_max_age parameter.',
                 'res_notes': '',
-                'reporter': reporter,
+                'reporter': reporter2,
                 'assignee': None,
                 'sprint': None,
                 'created_delta': 1,
@@ -562,7 +602,7 @@ def seed_database():
             c2 = Comment(
                 issue_id=created_issues[0].id,
                 author_id=reporter.id,
-                body="Thanks Marcus! Please ensure that when the row lock is held, the query timeout doesn't exceed 2 seconds to avoid connection pool exhaustion.",
+                body="Thanks Hanvith! Please ensure that when the row lock is held, the query timeout doesn't exceed 2 seconds to avoid connection pool exhaustion.",
                 created_at=datetime.utcnow() - timedelta(days=3)
             )
             c3 = Comment(
